@@ -1,0 +1,61 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["student", "teacher"], "description": "User role" },
+        "name": { "type": "string", "description": "User name" }
+      },
+      "required": ["role", "name"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Student performance data.",
+      "type": "object",
+      "properties": {
+        "score": { "type": "number", "description": "Student score" },
+        "progress": { "type": "number", "description": "Student progress percentage" },
+        "weakSkills": { "type": "array", "items": { "type": "string" }, "description": "List of weak skills" }
+      },
+      "required": ["score", "progress", "weakSkills"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "Class assignment.",
+      "type": "object",
+      "properties": {
+        "lessonId": { "type": "string", "description": "Lesson ID" },
+        "questions": { "type": "array", "items": { "type": "string" }, "description": "List of questions" }
+      },
+      "required": ["lessonId", "questions"]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Student submission.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "description": "Student ID" },
+        "score": { "type": "number", "description": "Submission score" }
+      },
+      "required": ["studentId", "score"]
+    },
+    "Analytics": {
+      "title": "Analytics",
+      "description": "AI-generated report.",
+      "type": "object",
+      "properties": {
+        "AIreport": { "type": "string", "description": "AI report content" }
+      },
+      "required": ["AIreport"]
+    }
+  },
+  "firestore": {
+    "/users/{id}": { "schema": "User", "description": "User profiles." },
+    "/students/{id}": { "schema": "Student", "description": "Student performance." },
+    "/assignments/{id}": { "schema": "Assignment", "description": "Assignments." },
+    "/submissions/{id}": { "schema": "Submission", "description": "Submissions." },
+    "/analytics/{studentId}": { "schema": "Analytics", "description": "AI reports." }
+  }
+}

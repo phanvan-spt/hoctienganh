@@ -1,0 +1,124 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: userId (Auth UID)
+// Fields:
+//   - role: string (required, 'student' or 'teacher')
+//   - name: string (required, 1-50 chars)
+//
+// Collection: students
+// Document ID: userId (Auth UID)
+// Fields:
+//   - score: number (required, >= 0)
+//   - progress: number (required, 0-100)
+//   - weakSkills: list (required, strings < 20 chars)
+//
+// Collection: assignments
+// Document ID: auto-generated
+// Fields:
+//   - lessonId: string (required, 1-50 chars)
+//   - questions: list (required, strings < 500 chars)
+//
+// Collection: submissions
+// Document ID: auto-generated
+// Fields:
+//   - studentId: string (required, valid UID)
+//   - score: number (required, >= 0)
+//
+// Collection: analytics
+// Document ID: studentId (Auth UID)
+// Fields:
+//   - AIreport: string (required, 1-5000 chars)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() { return request.auth != null; }
+    function isOwner(userId) { return isAuthenticated() && request.auth.uid == userId; }
+    function isAdmin() { return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'teacher'; }
+
+    function hasOnlyAllowedFields(fields) { return request.resource.data.keys().hasOnly(fields); }
+    function hasRequiredFields(fields) { return request.resource.data.keys().hasAll(fields); }
+    
+    function validString(field, minLen, maxLen) {
+      return request.resource.data[field] is string && 
+             request.resource.data[field].size() >= minLen && 
+             request.resource.data[field].size() <= maxLen;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidUser() {
+      return hasOnlyAllowedFields(['role', 'name']) &&
+             hasRequiredFields(['role', 'name']) &&
+             request.resource.data.role in ['student', 'teacher'] &&
+             validString('name', 1, 50);
+    }
+
+    function isValidStudent() {
+      return hasOnlyAllowedFields(['score', 'progress', 'weakSkills']) &&
+             hasRequiredFields(['score', 'progress', 'weakSkills']) &&
+             request.resource.data.score is number && request.resource.data.score >= 0 &&
+             request.resource.data.progress is number && request.resource.data.progress >= 0 && request.resource.data.progress <= 100 &&
+             request.resource.data.weakSkills is list && request.resource.data.weakSkills.size() <= 20;
+    }
+
+    function isValidAssignment() {
+      return hasOnlyAllowedFields(['lessonId', 'questions']) &&
+             hasRequiredFields(['lessonId', 'questions']) &&
+             validString('lessonId', 1, 50) &&
+             request.resource.data.questions is list && request.resource.data.questions.size() <= 50;
+    }
+
+    function isValidSubmission() {
+      return hasOnlyAllowedFields(['studentId', 'score']) &&
+             hasRequiredFields(['studentId', 'score']) &&
+             request.resource.data.studentId is string &&
+             request.resource.data.score is number && request.resource.data.score >= 0;
+    }
+
+    function isValidAnalytics() {
+      return hasOnlyAllowedFields(['AIreport']) &&
+             hasRequiredFields(['AIreport']) &&
+             validString('AIreport', 1, 5000);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId) && isValidUser();
+    }
+
+    match /students/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isAdmin() && isValidStudent();
+    }
+
+    match /assignments/{id} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidAssignment();
+    }
+
+    match /submissions/{id} {
+      allow read: if isOwner(request.resource.data.studentId) || isAdmin();
+      allow write: if isAuthenticated() && isValidSubmission();
+    }
+
+    match /analytics/{studentId} {
+      allow read: if isOwner(studentId) || isAdmin();
+      allow write: if isAdmin() && isValidAnalytics();
+    }
+  }
+}

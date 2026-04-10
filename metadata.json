@@ -1,0 +1,5 @@
+{
+  "name": "Starters English Adventure",
+  "description": "A gamified English learning platform for children (ages 6-10) with an AI teacher, speaking practice, and Cambridge Pre Starters/Starters mock tests.",
+  "requestFramePermissions": ["microphone"]
+}
